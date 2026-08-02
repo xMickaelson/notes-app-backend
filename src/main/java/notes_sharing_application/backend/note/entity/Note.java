@@ -7,6 +7,8 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "notes")
@@ -39,4 +41,11 @@ public class Note {
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "owner_id")
     private User owner;
+
+    @OneToMany(
+            mappedBy = "note",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
+    private List<NoteShare> shares = new ArrayList<>();
 }

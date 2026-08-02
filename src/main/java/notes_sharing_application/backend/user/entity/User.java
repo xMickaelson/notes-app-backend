@@ -3,6 +3,7 @@ package notes_sharing_application.backend.user.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import notes_sharing_application.backend.auth.entity.RefreshToken;
+import notes_sharing_application.backend.note.entity.NoteShare;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -46,4 +47,9 @@ public class User {
             orphanRemoval = true
     )
     private List<RefreshToken> refreshTokens = new ArrayList<>();
+
+    @OneToMany(
+            mappedBy = "sharedWith"
+    )
+    private List<NoteShare> sharedNotes = new ArrayList<>();
 }

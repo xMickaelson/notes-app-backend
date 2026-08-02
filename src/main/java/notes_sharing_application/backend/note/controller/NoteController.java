@@ -1,10 +1,17 @@
 package notes_sharing_application.backend.note.controller;
 
+import jakarta.validation.Valid;
+import notes_sharing_application.backend.common.dto.PageResponse;
 import notes_sharing_application.backend.note.dto.request.CreateNoteRequest;
+import notes_sharing_application.backend.note.dto.request.ShareNoteRequest;
 import notes_sharing_application.backend.note.dto.request.UpdateNoteRequest;
 import notes_sharing_application.backend.note.dto.response.NoteResponse;
 import notes_sharing_application.backend.note.service.NoteService;
+import notes_sharing_application.backend.note.service.NoteShareService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,6 +23,9 @@ public class NoteController {
     @Autowired
     private NoteService noteService;
 
+    @Autowired
+    private NoteShareService noteShareService;
+
     @PostMapping
     public ResponseEntity<NoteResponse> create(
             @RequestBody CreateNoteRequest request
@@ -26,12 +36,17 @@ public class NoteController {
     }
 
     @GetMapping
-    public ResponseEntity<List<NoteResponse>> getAllNotes(
+    public ResponseEntity<PageResponse<NoteResponse>> getAllNotes(
+            @PageableDefault(
+                    size = 10,
+                    sort = "updatedAt",
+                    direction = Sort.Direction.DESC
+            ) Pageable pageable,
             @RequestParam(required = false)
             String search
     ) {
         return ResponseEntity.ok(
-                noteService.getAllNotes(search)
+                noteService.getAllNotes(search, pageable)
         );
     }
 
@@ -57,6 +72,21 @@ public class NoteController {
             @PathVariable Long id
     ) {
         noteService.deleteNote(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/{id}/archive")
+    public ResponseEntity<Void> archiveNote(@PathVariable Long id) {
+        noteService.archiveNote(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/share")
+    public ResponseEntity<Void> shareNote(
+            @PathVariable Long id,
+            @Valid @RequestBody ShareNoteRequest shareNoteRequest
+    ) {
+        noteShareService.shareNote(id, shareNoteRequest);
         return ResponseEntity.noContent().build();
     }
 }
