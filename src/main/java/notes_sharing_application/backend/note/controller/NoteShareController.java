@@ -1,5 +1,6 @@
 package notes_sharing_application.backend.note.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import notes_sharing_application.backend.note.dto.request.UpdateSharePermissionRequest;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@Tag(name = "Note Sharing")
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/note-shares")

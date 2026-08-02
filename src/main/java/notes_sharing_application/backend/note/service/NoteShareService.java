@@ -2,7 +2,9 @@ package notes_sharing_application.backend.note.service;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import notes_sharing_application.backend.exception.InvalidShareException;
 import notes_sharing_application.backend.exception.ResourceNotFoundException;
+import notes_sharing_application.backend.exception.ShareNotFoundException;
 import notes_sharing_application.backend.note.authorization.NoteAuthorizationService;
 import notes_sharing_application.backend.note.authorization.NotePermission;
 import notes_sharing_application.backend.note.dto.request.ShareNoteRequest;
@@ -32,9 +34,6 @@ import java.util.Optional;
 @Transactional
 public class NoteShareService {
     @Autowired
-    private NoteRepository noteRepository;
-
-    @Autowired
     private NoteShareRepository noteShareRepository;
 
     @Autowired
@@ -42,6 +41,9 @@ public class NoteShareService {
 
     @Autowired
     private NoteAuthorizationService noteAuthorizationService;
+
+    @Autowired
+    private NoteMapper noteMapper;
 
     private String getCurrentUserEmail() {
         return Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getName();
@@ -58,10 +60,10 @@ public class NoteShareService {
 
         User sharedWith = userRepository
                 .findByEmail(shareNoteRequest.email())
-                .orElseThrow(() -> new ResourceNotFoundException("User not Found"));
-        
+                .orElseThrow(() -> new UsernameNotFoundException("User not Found"));
+
         if (owner.getId().equals(sharedWith.getId())) {
-            throw new IllegalArgumentException("You cannot share a note with yourself");
+            throw new InvalidShareException("You cannot share a note with yourself");
         }
 
         Optional<NoteShare> existingShare = noteShareRepository
@@ -88,12 +90,12 @@ public class NoteShareService {
     public List<NoteResponse> getSharedNotes() {
         User currentUser = userRepository
                 .findByEmail(getCurrentUserEmail())
-                .orElseThrow(() -> new ResourceNotFoundException("User not Found"));
+                .orElseThrow(() -> new UsernameNotFoundException("User not Found"));
 
         return noteShareRepository
                 .findSharedNotes(currentUser)
                 .stream()
-                .map(NoteMapper::toResponse)
+                .map(noteMapper::toResponse)
                 .toList();
     }
 
@@ -122,10 +124,10 @@ public class NoteShareService {
         );
 
         User sharedUser = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User Not Found"));
+                .orElseThrow(() -> new UsernameNotFoundException("User Not Found"));
 
         NoteShare share = noteShareRepository.findByNoteAndSharedWith(note, sharedUser)
-                .orElseThrow(() -> new ResourceNotFoundException("Share Not Found"));
+                .orElseThrow(() -> new ShareNotFoundException("Share Not Found"));
 
         share.setPermission(request.permission());
         noteShareRepository.save(share);
@@ -139,10 +141,10 @@ public class NoteShareService {
         );
 
         User sharedUser = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User Not Found"));
+                .orElseThrow(() -> new UsernameNotFoundException("User Not Found"));
 
         NoteShare share = noteShareRepository.findByNoteAndSharedWith(note, sharedUser)
-                .orElseThrow(() -> new ResourceNotFoundException("Share Not Found"));
+                .orElseThrow(() -> new ShareNotFoundException("Share Not Found"));
 
         noteShareRepository.delete(share);
     }
