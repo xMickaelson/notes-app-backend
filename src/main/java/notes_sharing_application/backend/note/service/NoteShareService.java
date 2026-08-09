@@ -50,41 +50,48 @@ public class NoteShareService {
     }
 
     @Transactional
-    public void shareNote(Long noteId, ShareNoteRequest shareNoteRequest) {
+    public void shareNote(Long noteId, ShareNoteRequest request) {
         Note note = noteAuthorizationService.authorize(
                 noteId,
                 NotePermission.MANAGE
         );
-
-        User owner = note.getOwner();
-
         User sharedWith = userRepository
-                .findByEmail(shareNoteRequest.email())
-                .orElseThrow(() -> new UsernameNotFoundException("User not Found"));
+                .findByEmail(request.email())
+                .orElseThrow(() ->
+                        new UsernameNotFoundException(
+                                "User not found: " + request.email()
+                        )
+                );
 
-        if (owner.getId().equals(sharedWith.getId())) {
-            throw new InvalidShareException("You cannot share a note with yourself");
+        if (note.getOwner().getId().equals(sharedWith.getId())) {
+            throw new InvalidShareException(
+                    "You cannot share a note with yourself"
+            );
         }
 
-        Optional<NoteShare> existingShare = noteShareRepository
-                .findByNoteAndSharedWith(note, sharedWith);
+        Optional<NoteShare> existingShare =
+                noteShareRepository.findByNoteAndSharedWith(
+                        note,
+                        sharedWith
+                );
 
         if (existingShare.isPresent()) {
+
             NoteShare share = existingShare.get();
-            share.setPermission(shareNoteRequest.permission());
+
+            share.setPermission(request.permission());
 
             noteShareRepository.save(share);
-            return;
         }
 
         NoteShare share = NoteShare.builder()
                 .note(note)
                 .sharedWith(sharedWith)
-                .permission(shareNoteRequest.permission())
+                .permission(request.permission())
                 .sharedAt(LocalDateTime.now())
                 .build();
 
-        noteShareRepository.save(share);
+        NoteShare saved = noteShareRepository.save(share);
     }
 
     public List<NoteResponse> getSharedNotes() {
